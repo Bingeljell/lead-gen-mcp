@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+leads/
+*.csv
+# ignore JSON data files but not project config
+lead_experiment_*.json
+!package.json
+!tsconfig.json

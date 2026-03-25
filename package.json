@@ -1,0 +1,40 @@
+{
+  "name": "@bingeljell/lead-gen-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for AI-assisted B2B lead generation — discover, extract, score, and export company leads",
+  "type": "module",
+  "main": "dist/server.js",
+  "bin": {
+    "lead-gen-mcp": "dist/server.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/server.js",
+    "prepare": "playwright install chromium"
+  },
+  "keywords": [
+    "mcp",
+    "lead-generation",
+    "ai-agent",
+    "claude",
+    "playwright"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@modelcontextprotocol/sdk": "^1.10.1",
+    "playwright": "^1.50.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "@types/node": "^22.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
