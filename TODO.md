@@ -21,7 +21,17 @@ Recommendation: do B first (tiny, zero breaking changes), then A when there's de
 ## Nice to have
 
 - `lead_export` tool — take an array of leads and write/append to a named CSV without running the full pipeline
-- More profiles (e.g. `agency`, `law_firm`, `recruiter`)
+- Drop the profile enum constraint — make `profile` a free-text string so any vertical works without code changes. Named profiles stay as documented suggestions but aren't enforced. Pick this up if users report the tool feeling too narrow. (feedback: users won't naturally say "profile generic" — Claude should infer it)
 - Configurable delay between extractions (currently hardcoded 1500ms)
 - Dry-run mode: discover + score without triggering browser extraction
 - `--env-file` flag to load a `.env` file at startup (avoids needing to pass env vars in every agent config)
+
+## Data sources
+
+### Google Maps / Google Business
+Many SMBs list their email directly on their Google Business profile — often better coverage than their own website. Options:
+- **SerpAPI / ValueSERP** — paid APIs that return Google Maps results as JSON including business details
+- **Playwright scrape of maps.google.com** — fragile, ToS-questionable, but possible
+- **Outscraper / Apify Google Maps scraper** — third-party services with clean APIs
+
+Worth adding as a `lead_discover` provider alongside web search, especially for local/geo-targeted queries where Google Maps has density that general web search doesn't. Flag for v0.2.0 if there's user demand.
