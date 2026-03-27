@@ -14,7 +14,7 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "start": "node dist/server.js",
-    "prepare": "playwright install chromium"
+    "setup:browsers": "playwright install chromium"
   },
   "keywords": [
     "mcp",
