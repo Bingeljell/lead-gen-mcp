@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import path from "node:path";
 import { normalizeDomain } from "./leadScoring.js";
 
 export interface PersistedLeadLike {
@@ -41,6 +42,7 @@ export async function readExistingLeadDomains(csvPath: string): Promise<Set<stri
 }
 
 export async function appendLeadsToCsv(csvPath: string, leads: PersistedLeadLike[]): Promise<void> {
+  await fs.mkdir(path.dirname(csvPath), { recursive: true });
   const header = "Company Name,Contact Name,Email,Source URL,Size,Industry,Description\n";
   const fileExists = await fs.access(csvPath).then(() => true).catch(() => false);
 
