@@ -53,19 +53,55 @@ async function brave(apiKey: string, query: string, max: number): Promise<Search
     .filter((r) => r.url);
 }
 
+// ── DuckDuckGo (no-key fallback) ──────────────────────────────────────────────
+// Uses the lite HTML endpoint — no API key required.
+// Quality is lower than SearXNG/Brave; good for trying the tool, not production.
+
+async function duckduckgo(query: string, max: number): Promise<SearchResult[]> {
+  const res = await fetch("https://lite.duckduckgo.com/lite/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": "Mozilla/5.0 (compatible; LeadGenMCP/0.1)",
+    },
+    body: new URLSearchParams({ q: query }).toString(),
+    signal: AbortSignal.timeout(15000),
+  });
+
+  if (!res.ok) throw new Error(`DDG ${res.status}`);
+  const html = await res.text();
+
+  const results: SearchResult[] = [];
+
+  // The lite page puts real URLs in href on result links (not DDG redirect wrappers)
+  // Title links: <a class="result-link" href="https://...">Title</a>
+  // Snippet rows follow immediately after each title row in the table
+  const titleRe = /<a[^>]+class="result-link"[^>]+href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+  const snippetRe = /<td[^>]+class="result-snippet"[^>]*>([\s\S]*?)<\/td>/g;
+
+  const titles = [...html.matchAll(titleRe)];
+  const snippets = [...html.matchAll(snippetRe)];
+
+  for (let i = 0; i < Math.min(titles.length, max); i++) {
+    const url = titles[i][1].trim();
+    const title = titles[i][2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    const snippet = (snippets[i]?.[1] ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    if (url) results.push({ url, title: title || url, snippet, rank: i + 1 });
+  }
+
+  return results;
+}
+
 // ── Public facade ─────────────────────────────────────────────────────────────
 
 export async function search(query: string, maxResults: number): Promise<SearchResult[]> {
   const searxngUrl = process.env.SEARXNG_BASE_URL;
   const braveKey = process.env.BRAVE_SEARCH_API_KEY;
 
-  if (searxngUrl) {
-    return searxng(searxngUrl, query, maxResults);
-  }
-  if (braveKey) {
-    return brave(braveKey, query, maxResults);
-  }
-  throw new Error(
-    "No search provider configured. Set SEARXNG_BASE_URL or BRAVE_SEARCH_API_KEY in your environment."
-  );
+  if (searxngUrl) return searxng(searxngUrl, query, maxResults);
+  if (braveKey)   return brave(braveKey, query, maxResults);
+
+  // Zero-config fallback — works without any API key
+  console.error("[lead-gen-mcp] No SEARXNG_BASE_URL or BRAVE_SEARCH_API_KEY set. Falling back to DuckDuckGo (reduced quality). Set one of those env vars for production use.");
+  return duckduckgo(query, maxResults);
 }
