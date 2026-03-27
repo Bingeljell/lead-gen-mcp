@@ -97,10 +97,24 @@ export async function search(query: string, maxResults: number): Promise<SearchR
   const searxngUrl = process.env.SEARXNG_BASE_URL;
   const braveKey = process.env.BRAVE_SEARCH_API_KEY;
 
-  if (searxngUrl) return searxng(searxngUrl, query, maxResults);
-  if (braveKey)   return brave(braveKey, query, maxResults);
+  if (searxngUrl) {
+    try {
+      return await searxng(searxngUrl, query, maxResults);
+    } catch (e) {
+      console.error(`[lead-gen-mcp] SearXNG failed (${(e as Error).message}), falling back to DuckDuckGo.`);
+    }
+  }
 
-  // Zero-config fallback — works without any API key
-  console.error("[lead-gen-mcp] No SEARXNG_BASE_URL or BRAVE_SEARCH_API_KEY set. Falling back to DuckDuckGo (reduced quality). Set one of those env vars for production use.");
+  if (braveKey) {
+    try {
+      return await brave(braveKey, query, maxResults);
+    } catch (e) {
+      console.error(`[lead-gen-mcp] Brave failed (${(e as Error).message}), falling back to DuckDuckGo.`);
+    }
+  }
+
+  if (!searxngUrl && !braveKey) {
+    console.error("[lead-gen-mcp] No SEARXNG_BASE_URL or BRAVE_SEARCH_API_KEY set. Falling back to DuckDuckGo (reduced quality).");
+  }
   return duckduckgo(query, maxResults);
 }
