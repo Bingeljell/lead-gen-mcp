@@ -1,6 +1,13 @@
 # @bingeljell/lead-gen-mcp
 
-MCP server for AI-assisted B2B lead generation. Discover, extract, score, and export company leads — from any MCP-compatible agent (Claude Desktop, Cursor, Windsurf, etc.).
+MCP server for AI-assisted B2B lead generation. Discover, extract, score, and export company leads — from any MCP-compatible agent (Claude Desktop, Cursor, Windsurf, Codex, etc.).
+
+## Context
+
+- This started as a lead pipeline inside [Alfred](https://github.com/bingeljell/alfredAI) — a personal AI agent built for outbound sales work
+- Extracted into a standalone MCP server so anyone selling to small and mid-sized businesses can use it with their agent of choice
+- Works across agents — not Claude-specific
+- **Still under active development.** See [docs/release_notes.md](docs/release_notes.md) for what's in each release
 
 ## Tools
 
@@ -13,37 +20,42 @@ MCP server for AI-assisted B2B lead generation. Discover, extract, score, and ex
 ## Requirements
 
 - Node.js ≥ 20
-- At least one **search provider** (SearXNG or Brave)
-- At least one **LLM key** (Anthropic or OpenAI) — optional but improves extraction quality
+- A search provider — SearXNG (self-hosted), Brave API key, or nothing (falls back to DuckDuckGo automatically)
+- An LLM key (Anthropic or OpenAI) — optional but improves extraction quality
 
 ## Setup
 
-### 1. Install and build
+### Option A — Use via npx (no clone needed)
+
+The server runs on demand. Just configure your agent to call it with `npx`:
+
+```json
+"command": "npx",
+"args": ["-y", "@bingeljell/lead-gen-mcp"]
+```
+
+### Option B — Clone and build locally
 
 ```bash
+git clone https://github.com/bingeljell/lead-gen-mcp
+cd lead-gen-mcp
 npm install
-npx playwright install chromium   # one-time browser download
+npx playwright install chromium   # one-time ~130MB browser download
 npm run build
 ```
 
-### 2. Configure environment
+Point your agent at the built file:
 
-Copy `.env.example` to `.env` and fill in your keys:
-
-```bash
-# Search — set at least one
-SEARXNG_BASE_URL=http://localhost:8888   # self-hosted SearXNG
-BRAVE_SEARCH_API_KEY=                    # https://api.search.brave.com
-
-# LLM — optional, improves extraction accuracy
-ANTHROPIC_API_KEY=
-OPENAI_API_KEY=
-
-# Output directory for CSVs and ledger files
-LEAD_GEN_OUTPUT_DIR=./leads
+```json
+"command": "node",
+"args": ["/absolute/path/to/lead-gen-mcp/dist/server.js"]
 ```
 
-### 3. Add to Claude Desktop
+---
+
+## Agent configuration
+
+### Claude Desktop
 
 Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
@@ -63,29 +75,63 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
 }
 ```
 
-Restart Claude Desktop. The three lead-gen tools will appear automatically.
+Restart Claude Desktop. The three tools appear automatically.
 
-### Run locally (without publishing)
+### Cursor / Windsurf
+
+Same config format — add to your MCP settings JSON and restart the editor.
+
+### OpenAI Agents SDK (Codex)
+
+```python
+from agents import Agent
+from agents.mcp import MCPServerStdio
+
+lead_gen = MCPServerStdio(
+    command="npx",
+    args=["-y", "@bingeljell/lead-gen-mcp"],
+    env={
+        "SEARXNG_BASE_URL": "http://localhost:8888",
+        "ANTHROPIC_API_KEY": "sk-ant-...",
+        "LEAD_GEN_OUTPUT_DIR": "./leads"
+    }
+)
+
+agent = Agent(name="LeadResearcher", mcp_servers=[lead_gen])
+```
+
+### Claude Code (CLI)
 
 ```bash
-node dist/server.js
+claude mcp add lead-gen \
+  -e SEARXNG_BASE_URL=http://localhost:8888 \
+  -e ANTHROPIC_API_KEY=sk-ant-... \
+  -e LEAD_GEN_OUTPUT_DIR=/Users/you/leads \
+  npx -y @bingeljell/lead-gen-mcp
 ```
 
-Or point Claude Desktop at the local build:
+---
 
-```json
-{
-  "mcpServers": {
-    "lead-gen": {
-      "command": "node",
-      "args": ["/absolute/path/to/lead-gen-mcp/dist/server.js"],
-      "env": { ... }
-    }
-  }
-}
+## Environment variables
+
+```bash
+# Search — set at least one (falls back to DuckDuckGo if none set)
+SEARXNG_BASE_URL=http://localhost:8888   # self-hosted SearXNG
+BRAVE_SEARCH_API_KEY=                    # https://api.search.brave.com
+
+# LLM — optional, improves extraction accuracy
+ANTHROPIC_API_KEY=
+OPENAI_API_KEY=
+
+# Output directory for CSVs
+LEAD_GEN_OUTPUT_DIR=./leads
 ```
 
-## Profiles
+Copy `.env.example` for a template.
+
+---
+
+## ICP profiles
 
 The `profile` parameter tunes candidate ranking for different buyer types:
 
@@ -100,9 +146,9 @@ The `profile` parameter tunes candidate ranking for different buyer types:
 
 > "Find 10 MSPs in Austin, Texas and save their contact emails."
 
-> "Search for small systems integrators in the UK and export to msp_uk.csv."
+> "Search for small systems integrators in the UK, vertical msp_uk, max 5 leads."
 
-> "Discover event planning companies in Chicago — profile: event_planner, max 5 leads."
+> "Discover event planning companies in Chicago — profile: event_planner."
 
 ## License
 
