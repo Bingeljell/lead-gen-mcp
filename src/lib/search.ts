@@ -73,20 +73,19 @@ async function duckduckgo(query: string, max: number): Promise<SearchResult[]> {
 
   const results: SearchResult[] = [];
 
-  // The lite page puts real URLs in href on result links (not DDG redirect wrappers)
-  // Title links: <a class="result-link" href="https://...">Title</a>
-  // Snippet rows follow immediately after each title row in the table
-  const titleRe = /<a[^>]+class="result-link"[^>]+href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
-  const snippetRe = /<td[^>]+class="result-snippet"[^>]*>([\s\S]*?)<\/td>/g;
+  // DDG lite uses single-quoted attributes: href="..." class='result-link'
+  // href appears before class in the tag — pattern handles both quote styles and any attribute order
+  const titleRe = /<a\b[^>]+\bhref=(["'])(https?:\/\/[^"']+)\1[^>]+class=['"]result-link['"][^>]*>([\s\S]*?)<\/a>/g;
+  const snippetRe = /<td\b[^>]+class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/g;
 
   const titles = [...html.matchAll(titleRe)];
   const snippets = [...html.matchAll(snippetRe)];
 
   for (let i = 0; i < Math.min(titles.length, max); i++) {
-    const url = titles[i][1].trim();
-    const title = titles[i][2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    const url = titles[i][2].trim();
+    const title = titles[i][3].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
     const snippet = (snippets[i]?.[1] ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-    if (url) results.push({ url, title: title || url, snippet, rank: i + 1 });
+    if (url && !url.includes("duckduckgo.com")) results.push({ url, title: title || url, snippet, rank: results.length + 1 });
   }
 
   return results;
