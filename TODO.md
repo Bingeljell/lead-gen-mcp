@@ -25,6 +25,7 @@ Recommendation: do B first (tiny, zero breaking changes), then A when there's de
 - Configurable delay between extractions (currently hardcoded 1500ms)
 - Dry-run mode: discover + score without triggering browser extraction
 - `--env-file` flag to load a `.env` file at startup (avoids needing to pass env vars in every agent config)
+- Get rid of the named ICPs and just let the agent and the LLM figure it out
 
 ## Data sources
 
